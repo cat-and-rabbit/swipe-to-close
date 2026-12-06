@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Swipe to Close (for macOS)",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "minimum_chrome_version": "106",
-  "description": "Macトラックパッドの2本指スワイプで、戻る履歴がない時にタブを自動で閉じます",
+  "description": "Macの「戻る」操作（2本指スワイプ、⌘[、⌘←、マウスの戻るボタン）で、戻る履歴がない時にタブを閉じます",
   "permissions": ["tabs", "storage", "webNavigation"],
   "content_scripts": [
     {

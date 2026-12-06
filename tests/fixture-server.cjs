@@ -17,6 +17,7 @@ async function fixtureServer() {
       <a id="cross" href="${cross}">別サイトへ移動</a><a id="same" href="/next">同じサイト内で移動</a>
       <button id="push" onclick="history.pushState({router:'detail'},'', '/detail')">SPAの履歴を追加</button>
       <button id="replace" onclick="location.replace('${cross}')">別サイトへ置換</button>
+      <input id="field" value="入力欄"> <textarea id="area">複数行</textarea>
       <div id="horizontal"><div id="wide">横スクロール確認領域 → → → → →</div></div>
       ${req.url==='/frame' ? '<iframe src="/iframe" width="600" height="200"></iframe>' : ''}
       <div style="height:1800px">縦スクロール確認領域</div></html>`);

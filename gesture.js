@@ -32,6 +32,16 @@
       return !this.rejected && this.samples >= 3 && this.distance >= 180 && this.distance > this.vertical * 2;
     }
   }
-  globalThis.SwipeGesture = { BackGesture, QUIET_MS, SETTLE_MS };
+  // macOS back commands that reach the page: ⌘[ / ⌘← and the mouse back button.
+  // Editable targets keep ⌘← (line start) and ⌘[ (editor shortcuts) for themselves.
+  function backCommand({ type, key, metaKey, ctrlKey, altKey, shiftKey, repeat, button }, editable = false) {
+    if (type === 'keydown') {
+      if (!metaKey || ctrlKey || altKey || shiftKey || repeat || editable) return null;
+      return key === '[' || key === 'ArrowLeft' ? 'keyboard' : null;
+    }
+    if (type === 'mouseup' && button === 3) return 'mouse';
+    return null;
+  }
+  globalThis.SwipeGesture = { BackGesture, backCommand, QUIET_MS, SETTLE_MS };
   if (typeof module !== 'undefined') module.exports = globalThis.SwipeGesture;
 })();

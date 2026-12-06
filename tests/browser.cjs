@@ -102,6 +102,50 @@ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
       for(let i=0;i<4;i++)await page.mouse.wheel(-100,0);
       await pause(350);assert.equal(page.isClosed(),false);
     });
+    const mouseBack=async page=>{
+      const cdp=await context.newCDPSession(page);
+      try{for(const type of ['mousePressed','mouseReleased'])
+        await cdp.send('Input.dispatchMouseEvent',{type,x:80,y:220,button:'back',buttons:type==='mousePressed'?8:0,clickCount:1});
+      }finally{await cdp.detach().catch(()=>{});}
+      await pause(350);
+    };
+    const press=async(page,keys)=>{await page.keyboard.press(keys);await pause(350);};
+    for(const keys of ['Meta+BracketLeft','Meta+ArrowLeft']) {
+      await test(keys+' closes a new tab at its root',async()=>{
+        const {page}=await tab();assert.equal((await snapshot(page)).activation,false);
+        await press(page,keys);assert.equal(page.isClosed(),true);
+      });
+    }
+    await test('mouse back button closes a new tab at its root',async()=>{
+      const {page}=await tab();await mouseBack(page);assert.equal(page.isClosed(),true);
+    });
+    await test('back shortcuts in text fields and with extra modifiers do not close',async()=>{
+      const {page}=await tab();
+      for(const selector of ['#field','#area']){
+        await page.locator(selector).focus();
+        await press(page,'Meta+ArrowLeft');await press(page,'Meta+BracketLeft');
+      }
+      await page.locator('#area').blur();
+      await press(page,'Meta+Shift+BracketLeft');await press(page,'Control+BracketLeft');await press(page,'Alt+ArrowLeft');
+      assert.equal(page.isClosed(),false);
+      await press(page,'Meta+BracketLeft');assert.equal(page.isClosed(),true);
+    });
+    await test('a page that handles the shortcut or button itself keeps it',async()=>{
+      const {page}=await tab();
+      await raw(page,"addEventListener('keydown',e=>e.preventDefault());addEventListener('mouseup',e=>e.preventDefault())");
+      await press(page,'Meta+BracketLeft');await mouseBack(page);assert.equal(page.isClosed(),false);
+    });
+    await test('back commands away from the root do not close; at the root they do',async()=>{
+      const {page}=await tab();const root=(await snapshot(page)).key;
+      const backToRoot=async()=>{if((await snapshot(page)).key!==root){await raw(page,'history.back()');await pause(400);}
+        assert.equal((await snapshot(page)).key,root);};
+      for(const command of [p=>press(p,'Meta+BracketLeft'),mouseBack]){
+        await page.locator('#same').click();await page.waitForLoadState();await pause(300);
+        // Chrome on macOS navigates back here; the extension must not close the tab.
+        await command(page);assert.equal(page.isClosed(),false);await backToRoot();
+      }
+      await mouseBack(page);assert.equal(page.isClosed(),true);
+    });
     await test('cross-origin page does not close; returning to root does',async()=>{
       const {page,id}=await tab();const root=(await snapshot(page)).key;
       await page.locator('#cross').click();await page.waitForLoadState();await pause(300);
