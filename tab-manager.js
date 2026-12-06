@@ -80,7 +80,7 @@
           if (message.type === 'sync') {
             initialize(state, message, sender);
             await save(id, state);
-            return { status: state.status, rootKey: state.rootKey };
+            return { status: state.status, rootKey: state.rootKey, blankStart: !!state.blankStart };
           }
           if (message.type === 'replaceRoot') {
             if (message.key === state.rootKey && sender.documentId === state.currentDocument && webURL(message.url)) {

@@ -5,6 +5,7 @@
   const initialLength = history.length;
   const gesture = new BackGesture();
   let rootKey = null;
+  let blankStart = false;
   let quietTimer, settleTimer, activationTimer;
   let syncing = false;
   let gestureId = 0;
@@ -29,7 +30,7 @@
       for (const delay of [0, 50, 150, 400, 1000]) {
         if (delay) await new Promise(resolve => setTimeout(resolve, delay));
         const result = await send({ type: 'sync', initialKey, initialLength });
-        if (result?.status !== 'pending') { rootKey = result?.rootKey || null; break; }
+        if (result?.status !== 'pending') { rootKey = result?.rootKey || null; blankStart = !!result?.blankStart; break; }
       }
     } catch { rootKey = null; }
     finally { syncing = false; }
@@ -78,9 +79,9 @@
     if (!event.isTrusted || event.defaultPrevented || !closable()) return;
     if (!backCommand(event, event.type === 'keydown' && editableFocus())) return;
     const startedAt = Date.now();
-    if (history.length > 1) {
-      // An earlier entry (e.g. a blank new tab) may exist: Chrome would navigate there
-      // once dispatch ends, so decide now, as the wheel path does.
+    if (blankStart) {
+      // The blank new-tab entry before the root: Chrome would navigate there once
+      // dispatch ends, so decide now, as the wheel path does.
       if (event.cancelable) event.preventDefault();
       requestClose(startedAt);
     } else {

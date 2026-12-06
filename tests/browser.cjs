@@ -135,6 +135,16 @@ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
       await raw(page,"addEventListener('keydown',e=>e.preventDefault());addEventListener('mouseup',e=>e.preventDefault())");
       await press(page,'Meta+BracketLeft');await mouseBack(page);assert.equal(page.isClosed(),false);
     });
+    await test('a page keeps its own handling at the root with forward entries',async()=>{
+      const {page}=await tab();const root=(await snapshot(page)).key;
+      await page.locator('#same').click();await page.waitForLoadState();await pause(300);
+      await raw(page,'history.back()');await pause(400);
+      assert.equal((await snapshot(page)).key,root);assert.equal((await snapshot(page)).length,2);
+      await raw(page,"addEventListener('keydown',e=>e.preventDefault());addEventListener('mouseup',e=>e.preventDefault())");
+      await press(page,'Meta+BracketLeft');await mouseBack(page);assert.equal(page.isClosed(),false);
+      await raw(page,"location.reload()");await pause(500);
+      await press(page,'Meta+BracketLeft');assert.equal(page.isClosed(),true);
+    });
     await test('back commands away from the root do not close; at the root they do',async()=>{
       const {page}=await tab();const root=(await snapshot(page)).key;
       const backToRoot=async()=>{if((await snapshot(page)).key!==root){await raw(page,'history.back()');await pause(400);}
