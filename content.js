@@ -1,10 +1,11 @@
 (() => {
   if (window !== window.top || !globalThis.navigation?.currentEntry) return;
-  const { BackGesture, QUIET_MS, SETTLE_MS } = SwipeGesture;
+  const { BackGesture, backCommand, QUIET_MS, SETTLE_MS } = SwipeGesture;
   const initialKey = navigation.currentEntry.key;
   const initialLength = history.length;
   const gesture = new BackGesture();
   let rootKey = null;
+  let blankStart = false;
   let quietTimer, settleTimer, activationTimer;
   let syncing = false;
   let gestureId = 0;
@@ -29,7 +30,7 @@
       for (const delay of [0, 50, 150, 400, 1000]) {
         if (delay) await new Promise(resolve => setTimeout(resolve, delay));
         const result = await send({ type: 'sync', initialKey, initialLength });
-        if (result?.status !== 'pending') { rootKey = result?.rootKey || null; break; }
+        if (result?.status !== 'pending') { rootKey = result?.rootKey || null; blankStart = !!result?.blankStart; break; }
       }
     } catch { rootKey = null; }
     finally { syncing = false; }
@@ -53,12 +54,40 @@
     clearTimeout(activationTimer);
     activationTimer = setTimeout(() => { suppressed = false; }, 250);
   }
-  async function close() {
-    if (inFlight || suppressed || !atRoot() || document.visibilityState !== 'visible' || !gesture.qualifies()) return;
+  const closable = () => !inFlight && !suppressed && atRoot() && document.visibilityState === 'visible';
+  async function requestClose(startedAt) {
+    if (!closable()) return;
     inFlight = true;
-    try { await send({ type: 'close', key: rootKey, gestureId, startedAt: gestureStartedAt }); }
+    try { await send({ type: 'close', key: rootKey, gestureId, startedAt }); }
     catch { rootKey = null; }
     finally { inFlight = false; suppressUntilQuiet(); }
+  }
+  function close() {
+    if (gesture.qualifies()) return requestClose(gestureStartedAt);
+  }
+  function editableFocus() {
+    let element = document.activeElement;
+    while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
+    if (!(element instanceof Element)) return false;
+    if (element.isContentEditable || element.matches('textarea, select')) return true;
+    return element.matches('input') &&
+      !/^(button|checkbox|radio|submit|reset|range|color|file|image|hidden)$/i.test(element.type);
+  }
+  // Keyboard shortcuts and the mouse back button. A page that handles the input itself
+  // (preventDefault) keeps it, even if its listener runs after this one.
+  function onBackCommand(event) {
+    if (!event.isTrusted || event.defaultPrevented || !closable()) return;
+    if (!backCommand(event, event.type === 'keydown' && editableFocus())) return;
+    const startedAt = Date.now();
+    if (blankStart) {
+      // The blank new-tab entry before the root: Chrome would navigate there once
+      // dispatch ends, so decide now, as the wheel path does.
+      if (event.cancelable) event.preventDefault();
+      requestClose(startedAt);
+    } else {
+      // Nothing to go back to: wait for the page's own listeners to finish first.
+      setTimeout(() => { if (!event.defaultPrevented) requestClose(startedAt); }, 0);
+    }
   }
 
   chrome.runtime.onMessage.addListener((message, _sender, respond) => {
@@ -83,6 +112,9 @@
     if (settling && !settleTimer) settleTimer = setTimeout(close, SETTLE_MS);
     quietTimer = setTimeout(() => { if (gesture.qualifies()) close(); else reset(); }, QUIET_MS);
   }, { passive: false });
+
+  window.addEventListener('keydown', onBackCommand);
+  window.addEventListener('mouseup', onBackCommand);
 
   navigation.addEventListener('navigate', event => {
     if (event.navigationType === 'replace') {
