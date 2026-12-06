@@ -32,12 +32,13 @@
       return !this.rejected && this.samples >= 3 && this.distance >= 180 && this.distance > this.vertical * 2;
     }
   }
-  // macOS back commands that reach the page: ⌘[ / ⌘← and the mouse back button.
-  // Editable targets keep ⌘← (line start) and ⌘[ (editor shortcuts) for themselves.
+  // macOS back commands that reach the page: ⌘← and the mouse back button.
+  // Chrome consumes ⌘[ before the page sees it, so it cannot be handled here.
+  // Editable targets keep ⌘← (line start) for themselves.
   function backCommand({ type, key, metaKey, ctrlKey, altKey, shiftKey, repeat, button }, editable = false) {
     if (type === 'keydown') {
       if (!metaKey || ctrlKey || altKey || shiftKey || repeat || editable) return null;
-      return key === '[' || key === 'ArrowLeft' ? 'keyboard' : null;
+      return key === 'ArrowLeft' ? 'keyboard' : null;
     }
     if (type === 'mouseup' && button === 3) return 'mouse';
     return null;

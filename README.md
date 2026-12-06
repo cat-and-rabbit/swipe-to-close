@@ -1,12 +1,12 @@
 # Swipe to Close (for macOS)
 
-Close a newly opened Chrome tab with a two-finger **back swipe**, **⌘[**, **⌘←**, or the **mouse back button**, without clicking the page first. Open a link with ⌘-click, a middle click, the context menu, `target="_blank"`, or `window.open()`, then swipe back when you are done reading.
+Close a newly opened Chrome tab with a two-finger **back swipe**, **⌘←**, or the **mouse back button**, without clicking the page first. Open a link with ⌘-click, a middle click, the context menu, `target="_blank"`, or `window.open()`, then swipe back when you are done reading.
 
 ## How it works
 
 The extension remembers the starting history entry of each new tab. At that entry, it recognizes a backward horizontal trackpad gesture and closes that tab. If you navigate to another page or site, Chrome's normal back navigation takes you through the existing history. Once you return to the starting entry, another back swipe closes the tab.
 
-The macOS back shortcuts **⌘[** and **⌘←**, and the back button of a mouse, close the tab at the same starting entry. Elsewhere they keep Chrome's normal back behavior.
+The macOS back shortcut **⌘←** and the back button of a mouse close the tab at the same starting entry. Elsewhere they keep Chrome's normal back behavior. **⌘[** is not supported: Chrome handles it before the page or an extension can see it.
 
 The extension does **not** add history entries or replace the page's `history.state`. It keeps its bookkeeping in extension session storage, independently of the page and its opener. The toolbar Back button and the History/context menus are disabled at the starting entry and are not handled.
 
@@ -31,7 +31,7 @@ For swipes, to reduce accidental closes, vertical scrolling, pinch zoom, modifie
 2. Open `chrome://extensions/` in Chrome.
 3. Enable **Developer mode**.
 4. Click **Load unpacked** and select the extension folder. For an existing unpacked installation, click its **Reload** button after updating the files.
-5. Open a **new** tab from a link and test a back swipe (or ⌘[) without clicking inside that page.
+5. Open a **new** tab from a link and test a back swipe (or ⌘←) without clicking inside that page.
 
 ## Development and tests
 

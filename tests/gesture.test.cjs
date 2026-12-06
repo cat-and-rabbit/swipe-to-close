@@ -13,15 +13,14 @@ test('deceleration allows an early close before the momentum tail ends',()=>{
 });
 test('reset permits a new gesture after rejected input',()=>{const {g}=feed([[50],[100]]);g.reset();for(let i=0;i<4;i++)g.add({x:-60,y:0,time:i*20});assert.equal(g.qualifies(),true);});
 test('macOS back shortcuts and the mouse back button are recognized',()=>{
-  assert.equal(backCommand({type:'keydown',key:'[',metaKey:true}),'keyboard');
   assert.equal(backCommand({type:'keydown',key:'ArrowLeft',metaKey:true}),'keyboard');
   assert.equal(backCommand({type:'mouseup',button:3}),'mouse');
 });
 test('other keys, extra modifiers, repeats and editable focus are ignored',()=>{
   for(const e of [{key:'['},{key:'[',ctrlKey:true},{key:'[',metaKey:true,shiftKey:true},{key:'[',metaKey:true,altKey:true},
-    {key:'ArrowLeft',altKey:true},{key:'Backspace',metaKey:true},{key:']',metaKey:true},{key:'[',metaKey:true,repeat:true}])
+    {key:'ArrowLeft',altKey:true},{key:'Backspace',metaKey:true},{key:']',metaKey:true},{key:'ArrowLeft',metaKey:true,repeat:true},{key:'ArrowLeft',metaKey:true,shiftKey:true},{key:'[',metaKey:true}])
     assert.equal(backCommand({type:'keydown',...e}),null);
   assert.equal(backCommand({type:'keydown',key:'ArrowLeft',metaKey:true},true),null);
-  assert.equal(backCommand({type:'keydown',key:'[',metaKey:true},true),null);
+  assert.equal(backCommand({type:'keydown',key:'ArrowLeft',metaKey:true,repeat:false},true),null);
   for(const button of [0,1,2,4])assert.equal(backCommand({type:'mouseup',button}),null);
 });
